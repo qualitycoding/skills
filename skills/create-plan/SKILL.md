@@ -19,7 +19,7 @@ Follow the planning protocol in `protocols/planning-protocol.md` of `github.com/
 3. **Run intake as the protocol defines it.** Take the subject, profile and mode flags from the user's request. Where the protocol requires a question to be asked, ask it; do not guess values the protocol says must be confirmed.
 4. **Carry out every phase the protocol requires for the chosen profile**: research, specification and freeze, plan construction, pre-mortem, and the push. Do not skip, merge or reorder phases to save time.
 5. **Stop when the plan is pushed.** The protocol forbids executing plan steps. Do not start implementation, even if the plan looks quick to carry out.
-6. **Report to the user**: the repository and generation branch pushed to, the commit hash, the core and module versions followed, the rigour level, the open human gates, and where the lessons and knowledge items were or will be pushed.
+6. **Verify, then report.** Before any report of a push or a status (READY, BLOCKED, a gate answered), follow `verify-before-reporting`: read every file that records the status back from the remote ref, for example with its `scripts/verify_remote.sh`. Then **report to the user**: the repository and generation branch pushed to, the commit hash, the core and module versions followed, the rigour level, the open human gates, and where the lessons and knowledge items were or will be pushed.
 
 ## Writing rules
 - Write prose in British English (see the `proper-english` skill).

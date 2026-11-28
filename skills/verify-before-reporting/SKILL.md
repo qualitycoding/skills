@@ -1,0 +1,67 @@
+---
+name: verify-before-reporting
+description: Use before telling anyone that a change is made, committed, pushed or ready (file edits, status or checkpoint updates, commits, pushes); stop shell chains on the first failure, read the result back, and report only what was checked.
+---
+
+# Verify before reporting
+
+## Why this skill exists
+A plan was reported READY when nothing had changed. The edit script ran after a `&&` chain whose first command
+failed, so the edit never happened; the commit and push came after a `;` and ran anyway; and success was judged
+from the push output, not from the files. The checkpoint still said BLOCKED, and the implementing agent found it
+first. Each step below closes one of those gaps.
+
+## When this applies
+Any time Claude is about to say that something is done: a file written or edited, a status, checkpoint or
+version field changed, a commit made, a branch pushed, a remote record updated, or a plan or release declared
+ready. A tool's success message (exit code 0, "Everything up-to-date", "1 file changed") is not evidence that the
+intended content is in place.
+
+## 1. Run state-changing commands so that a failure stops them
+- Put each state-changing action (edit, commit, push) in its own command, or start a multi-line script with
+  `set -euo pipefail`.
+- Never follow a `&&` chain with `;`. After any failure in the chain, `;` runs the next command regardless, so a
+  failed edit is followed by a successful commit and push of nothing.
+- Read every command's exit status and error output before the next action. On any `fatal:`, `error:`,
+  `Traceback` or non-zero exit, stop and deal with it; do not carry on to commit or push.
+- In a pipeline, a failure on the left is hidden unless `pipefail` is set or `PIPESTATUS` is checked.
+
+## 2. Read the artefact back, not the tool's message
+After writing, open the file itself and check the specific claim you are about to make:
+- a status or field: parse it (`python3 -c 'import json; print(json.load(open(p))["status"])'`) or `grep -n`
+  the exact expected line;
+- a removed item: confirm that it is absent, not only that something new is present;
+- derived data (hashes, manifests, indexes): regenerate it, then run the checker that validates it.
+
+## 3. Check every place that records the same state
+When one fact is recorded in several files (a status in `state.json`, the plan header and a resume note), list
+all of them before editing, change each, and read each back. One file saying READY while another says BLOCKED is
+a failure, not partial success.
+
+## 4. Verify the commit
+- `git show --stat HEAD` lists exactly the files you meant to change.
+- `git show HEAD -- <path>` contains the change you are about to describe.
+- "nothing to commit" or an empty diff after an intended edit means the edit did not happen.
+
+## 5. Verify the push on the remote
+- `git fetch origin <branch>`, then `git rev-parse HEAD` equals `git rev-parse origin/<branch>`.
+- Read the claimed content from the remote ref: `git show origin/<branch>:<path>`.
+- `scripts/verify_remote.sh` does both: give it the branch and one or more `path=regex` pairs; it exits non-zero
+  if the remote differs from `HEAD` or any pattern is missing.
+- If the push was rejected because someone else pushed first, fetch and read their commit before rebasing; then
+  repeat steps 2 to 5 on the rebased result.
+
+## 6. Report only what was verified
+- State the claim with its evidence: the commit hash, and the line read back from the remote.
+- If a check failed or was not run, say so plainly; do not report success. "Pushed" and "the content is
+  correct" are separate claims, and each needs its own check.
+- If a success report turns out to be wrong, say so as soon as it is known, fix it, verify again, and record a
+  lesson where the task has a lessons process (for example the planning protocol's `lessons/`).
+
+## Do not
+- Treat a later command's success as proof that an earlier command succeeded.
+- Describe the content of a commit from what you intended to write rather than from what `git show` prints.
+- Skip the read-back because the change was small or the report is urgent.
+
+## Keeping this skill current
+Any edit to this skill is pushed to `qualitycoding/skills` (see `publish-skills-to-repo`).

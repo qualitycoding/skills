@@ -19,7 +19,7 @@ Every skill, instruction file, protocol or runbook that is created or modified i
 3. Apply `timeless-skill-writing` to the text before committing.
 4. Update the README table row for the skill or protocol (add a row for a new one).
 5. Commit with a message naming the skill and the change, then push to `main`, unless the user asks for a branch.
-6. Tell the user the commit hash and the paths pushed. If the push fails, say so and keep the files in place; do not report success.
+6. Verify before telling the user (see `verify-before-reporting`): `git show --stat HEAD` lists the intended paths, and `git show origin/main:<path>` has the new content after a fetch. Then tell the user the commit hash and the paths pushed. If the push or a check fails, say so and keep the files in place; do not report success.
 
 ## Do not
 - Push secrets, credentials or personal data.
