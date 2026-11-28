@@ -11,7 +11,16 @@ failed, so the edit never happened; the commit and push came after a `;` and ran
 from the push output, not from the files. The checkpoint still said BLOCKED, and the implementing agent found it
 first. Each step below closes one of those gaps.
 
+It happened again in the same run, an hour after this skill was written. A pre-push check was written as
+`test "$(git rev-parse origin/<branch>)" = <sha> && echo "remote unchanged"` inside a `set -euo pipefail`
+script. The ref did not exist locally, so `git rev-parse` echoed its argument, the test failed, nothing was
+printed, and `set -e` did not stop the script: the push ran without its precondition. The skill had not been
+loaded; it was being followed from memory.
+
 ## When this applies
+Load this file before the first state-changing command of the task, even if you wrote it or used it recently:
+following it from memory is how a rule gets skipped.
+
 Any time Claude is about to say that something is done: a file written or edited, a status, checkpoint or
 version field changed, a commit made, a branch pushed, a remote record updated, or a plan or release declared
 ready. A tool's success message (exit code 0, "Everything up-to-date", "1 file changed") is not evidence that the
@@ -25,6 +34,14 @@ intended content is in place.
 - Read every command's exit status and error output before the next action. On any `fatal:`, `error:`,
   `Traceback` or non-zero exit, stop and deal with it; do not carry on to commit or push.
 - In a pipeline, a failure on the left is hidden unless `pipefail` is set or `PIPESTATUS` is checked.
+- `set -e` does not stop on a failure inside an `&&` or `||` list (except the list's last command), an `if`,
+  `while` or `until` condition, or a command negated with `!`. A check written as `check && echo ok` that fails
+  prints nothing, and the script carries on.
+- A precondition for a state change (the remote is where you expect, the tree is clean, a file says what you
+  think) is a hard gate: write it as `if ! check; then echo "precondition failed: ..." >&2; exit 1; fi`, or run it
+  as its own command and read its output before running the next one.
+- Resolve git refs with `git rev-parse --verify --quiet <ref>`. Plain `git rev-parse` on a missing ref echoes the
+  argument to stdout and only reports the error on stderr, so a comparison with its output fails silently.
 
 ## 2. Read the artefact back, not the tool's message
 After writing, open the file itself and check the specific claim you are about to make:
@@ -44,7 +61,10 @@ a failure, not partial success.
 - "nothing to commit" or an empty diff after an intended edit means the edit did not happen.
 
 ## 5. Verify the push on the remote
-- `git fetch origin <branch>`, then `git rev-parse HEAD` equals `git rev-parse origin/<branch>`.
+- Fetch with an explicit refspec, `git fetch origin "+refs/heads/<branch>:refs/remotes/origin/<branch>"`: in a
+  clone with no fetch refspec (common in shallow or single-branch clones), `git fetch origin <branch>` updates only
+  `FETCH_HEAD` and leaves `origin/<branch>` missing or stale.
+- Then `git rev-parse --verify --quiet HEAD` equals `git rev-parse --verify --quiet origin/<branch>`.
 - Read the claimed content from the remote ref: `git show origin/<branch>:<path>`.
 - `scripts/verify_remote.sh` does both: give it the branch and one or more `path=regex` pairs; it exits non-zero
   if the remote differs from `HEAD` or any pattern is missing.
@@ -62,6 +82,7 @@ a failure, not partial success.
 - Treat a later command's success as proof that an earlier command succeeded.
 - Describe the content of a commit from what you intended to write rather than from what `git show` prints.
 - Skip the read-back because the change was small or the report is urgent.
+- Guard a state change with `check && echo ok`, or with any check whose failure the shell does not stop on.
 
 ## Keeping this skill current
 Any edit to this skill is pushed to `qualitycoding/skills` (see `publish-skills-to-repo`).

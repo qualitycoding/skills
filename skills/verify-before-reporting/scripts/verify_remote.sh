@@ -20,9 +20,10 @@ shift
 remote=${VERIFY_REMOTE:-origin}
 failures=0
 
-git fetch --quiet "$remote" "$branch"
-local_head=$(git rev-parse HEAD)
-remote_head=$(git rev-parse "$remote/$branch")
+# An explicit refspec, so that remote/branch exists even in a clone with no fetch refspec.
+git fetch --quiet "$remote" "+refs/heads/$branch:refs/remotes/$remote/$branch"
+local_head=$(git rev-parse --verify --quiet HEAD) || { echo "FAIL no local HEAD"; exit 1; }
+remote_head=$(git rev-parse --verify --quiet "$remote/$branch") || { echo "FAIL $remote/$branch not found after fetch"; exit 1; }
 if [ "$local_head" = "$remote_head" ]; then
   echo "OK   $remote/$branch is at HEAD ($local_head)"
 else
