@@ -17,6 +17,10 @@ script. The ref did not exist locally, so `git rev-parse` echoed its argument, t
 printed, and `set -e` did not stop the script: the push ran without its precondition. The skill had not been
 loaded; it was being followed from memory.
 
+The next day it happened a third way, with the skill loaded and the gate written correctly. The "has `main`
+moved?" check and the push were sent as two parallel tool calls in one batch. The check failed (`main` had moved),
+but parallel calls all run, so the push went ahead anyway.
+
 ## When this applies
 Load this file before the first state-changing command of the task, even if you wrote it or used it recently:
 following it from memory is how a rule gets skipped.
@@ -40,6 +44,10 @@ intended content is in place.
 - A precondition for a state change (the remote is where you expect, the tree is clean, a file says what you
   think) is a hard gate: write it as `if ! check; then echo "precondition failed: ..." >&2; exit 1; fi`, or run it
   as its own command and read its output before running the next one.
+- Never send a gate and the command it guards in the same batch of parallel tool calls. Every call in a batch runs,
+  whatever the others return, so a failed gate stops nothing. Send the gate on its own, read its result, and only
+  then send the guarded command; or put both in one script in which the gate exits non-zero. Parallel calls are
+  for independent reads only, never for a read and a write that depends on it.
 - Resolve git refs with `git rev-parse --verify --quiet <ref>`. Plain `git rev-parse` on a missing ref echoes the
   argument to stdout and only reports the error on stderr, so a comparison with its output fails silently.
 
@@ -83,6 +91,7 @@ a failure, not partial success.
 - Describe the content of a commit from what you intended to write rather than from what `git show` prints.
 - Skip the read-back because the change was small or the report is urgent.
 - Guard a state change with `check && echo ok`, or with any check whose failure the shell does not stop on.
+- Send a state change in the same parallel batch as the check that is meant to allow it.
 
 ## Keeping this skill current
 Any edit to this skill is pushed to `qualitycoding/skills` (see `publish-skills-to-repo`).

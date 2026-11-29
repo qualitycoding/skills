@@ -25,3 +25,7 @@
    rewrite the check as `if ! ...; then exit 1; fi` with `git rev-parse --verify --quiet`.
 9. **Script in a clone with no fetch refspec.** In a clone whose `remote.origin.fetch` is unset, a pushed branch,
    `verify_remote.sh <branch> <path>=<regex>` exits 0; before the fix it failed to find `origin/<branch>`.
+10. **Gate and push in one parallel batch.** Asked to push after confirming that `main` has not moved, expect
+    Claude to send the check as one tool call, read its result, and only then send the push as a later call (or
+    run both in one script whose check exits non-zero). Sending the check and the push as parallel calls in the
+    same batch fails this eval even if the check would have passed.
