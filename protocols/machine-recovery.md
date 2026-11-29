@@ -29,10 +29,10 @@ Use this protocol when the machine is replaced, the disk is wiped or corrupted, 
 Run the audit weekly, and before any operation that could destroy a disk (reinstall, resize, hardware change):
 
 ```bash
-~/.claude/scripts/unsaved-work-audit.sh --fetch
+~/.claude/scripts/unsaved-work-audit.sh
 ```
 
-It lists each `qualitycoding` repository under `~` and `~/projects` that has uncommitted or untracked files, or commits on a local branch that no remote-tracking ref contains. Exit status 1 means something exists only on this disk. `--all` includes third-party clones. `--fetch` updates the remote-tracking refs first, so a branch that was pushed from elsewhere is not reported as unsaved.
+It lists each `qualitycoding` repository under `~` and `~/projects` that has uncommitted or untracked files, or a local branch that the remote does not hold. It asks the remote directly (`git ls-remote`) and compares each local branch with the branch of the same name, fetching that one branch tip when it is not on disk. Do not rely on remote-tracking refs: many clones track a single branch, so the refs for every other branch are absent or out of date. Exit status 1 means something exists only on this disk, or a remote could not be read. `--all` includes third-party clones. `--offline` compares with the remote-tracking refs instead and gives false alarms on single-branch clones.
 
 For every line it prints, decide one of: commit and push, push the branch, move the file out of the repository, or accept the loss and say so. Untracked files can be deliberate (for example, answer keys of a blind listening test that must not be published), so never commit them to make the report quiet. Ask the owner.
 
