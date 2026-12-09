@@ -16,10 +16,11 @@ Recurred 5+3+3+2 times; High severity because credentials leak and runs stall at
 6. Before concluding a token is bad, list names (never values) of `GIT_*`, `GH_*`, `GITHUB_*` variables and retry with them unset.
 7. If `github.com` transport is blocked, probe `api.github.com` and `codeload.github.com` separately before declaring the rollout impossible.
 8. If a knowledge or lessons store returns 404 on a guessed name, search the owner's repositories (including private) and ask the human; do not proceed with an empty store.
+9. Re-read `default_branch` from the API after the first push and again immediately before any step that depends on it; never infer it from a probe made while the repository was empty.
 
 ## Detection
 - `git grep -nE 'github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}'` and `grep -r github_pat_ .git/config` are empty.
 - `git ls-remote origin` succeeds before the final step.
 - Count of token requests to the human after the first proxy error is 0.
 
-Sources: L-20261103T231200Z-credentials-in-command-lines, L-20261009T193602Z-proxy-repo-authorization-blocks-push, L-20261102T232340Z-push-refused-after-add-repo-app-not-installed-on-repo, L-20261009T191700Z-pasted-tokens-failed-three-ways-and-add-repo-gave-read-only-on-the-target, L-20261009T123014Z-pat-purged-before-push-needed-again, L-20261009T193603Z-ambient-git-config-breaks-fetch, L-20261022T120000Z-store-not-found-ask-human, L-20261102T085622Z-git-transport-blocked-use-git-database-api.
+Sources: L-20261103T231200Z-credentials-in-command-lines, L-20261009T193602Z-proxy-repo-authorization-blocks-push, L-20261102T232340Z-push-refused-after-add-repo-app-not-installed-on-repo, L-20261009T191700Z-pasted-tokens-failed-three-ways-and-add-repo-gave-read-only-on-the-target, L-20261009T123014Z-pat-purged-before-push-needed-again, L-20261009T193603Z-ambient-git-config-breaks-fetch, L-20261022T120000Z-store-not-found-ask-human, L-20261102T085622Z-git-transport-blocked-use-git-database-api, L-20261130T165500Z-default-branch-assumed-from-empty-repo, L-20261104T014500Z-credentials-in-command-lines.
